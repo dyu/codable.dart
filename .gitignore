@@ -1,6 +1,6 @@
 .dart_tool/
 .packages
-pubspec.lock
+#pubspec.lock
 build/
 .DS_Store
 .agents/

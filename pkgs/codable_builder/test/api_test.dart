@@ -1,5 +1,6 @@
 @TestOn('vm')
 library;
+import 'package:test/test.dart' show TestOn, test;
 /*
 import 'dart:io';
 

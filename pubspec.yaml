@@ -1,13 +1,13 @@
 name: _codable_workspace
 environment:
-  sdk: ^3.13.0
+  sdk: ^3.10.0
 publish_to: none
 
 workspace:
   - pkgs/codable
   - pkgs/codable_builder
-  - pkgs/codable_benchmarks
-  - pkgs/codable_yaml
-  - pkgs/codable_cbor
-  - pkgs/codable_msgpack
-  - pkgs/codable_toml
+  # - pkgs/codable_benchmarks
+  # - pkgs/codable_yaml
+  # - pkgs/codable_cbor
+  # - pkgs/codable_msgpack
+  # - pkgs/codable_toml

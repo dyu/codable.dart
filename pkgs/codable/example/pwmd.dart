@@ -189,10 +189,14 @@ BenchInput resolveInput(List<String> args) {
   return input;
 }
 
-void _addEnumsTo<T>(List<T> list, CodedBufferReader reader, T? Function(int) fn) {
+void _addEnumsTo<T>(List<T> list, {
+  required CodedBufferReader reader, 
+  required T Function(int) mapFn,
+  T? exclude,
+}) {
   while (!reader.isAtEnd()) {
-    final parsed = fn(reader.readEnum());
-    if (parsed != null) list.add(parsed);
+    final parsed = mapFn(reader.readEnum());
+    if (parsed != exclude) list.add(parsed);
   }
 }
 
@@ -258,95 +262,109 @@ enum Genre {
 
   final int value;
   const Genre(this.value);
-
-  static Genre fromString(String value) => switch (value) {
-    'Action' => Genre.action,
-    'Adventure' => Genre.adventure,
-    'Animated' => Genre.animated,
-    'Biography' => Genre.biography,
-    'Comedy' => Genre.comedy,
-    'Crime' => Genre.crime,
-    'Dance' => Genre.dance,
-    'Disaster' => Genre.disaster,
-    'Documentary' => Genre.documentary,
-    'Drama' => Genre.drama,
-    'Erotic' => Genre.erotic,
-    'Family' => Genre.family,
-    'Fantasy' => Genre.fantasy,
-    'Found Footage' => Genre.foundFootage,
-    'Historical' => Genre.historical,
-    'Horror' => Genre.horror,
-    'Independent' => Genre.independent,
-    'Legal' => Genre.legal,
-    'Live Action' => Genre.liveAction,
-    'Martial Arts' => Genre.martialArts,
-    'Musical' => Genre.musical,
-    'Mystery' => Genre.mystery,
-    'Noir' => Genre.noir,
-    'Performance' => Genre.performance,
-    'Political' => Genre.political,
-    'Romance' => Genre.romance,
-    'Satire' => Genre.satire,
-    'Science Fiction' => Genre.scienceFiction,
-    'Short' => Genre.short,
-    'Silent' => Genre.silent,
-    'Slasher' => Genre.slasher,
-    'Sports' => Genre.sports,
-    'Spy' => Genre.spy,
-    'Superhero' => Genre.superhero,
-    'Supernatural' => Genre.supernatural,
-    'Suspense' => Genre.suspense,
-    'Teen' => Genre.teen,
-    'Thriller' => Genre.thriller,
-    'War' => Genre.war,
-    'Western' => Genre.western,
-    _ => Genre.none,
-  };
   
-  static Genre? fromValue(int value) => switch (value) {
-    0 => Genre.none,
-    1 => Genre.action,
-    2 => Genre.adventure,
-    3 => Genre.animated,
-    4 => Genre.biography,
-    5 => Genre.comedy,
-    6 => Genre.crime,
-    7 => Genre.dance,
-    8 => Genre.disaster,
-    9 => Genre.documentary,
-    10 => Genre.drama,
-    11 => Genre.erotic,
-    12 => Genre.family,
-    13 => Genre.fantasy,
-    14 => Genre.foundFootage,
-    15 => Genre.historical,
-    16 => Genre.horror,
-    17 => Genre.independent,
-    18 => Genre.legal,
-    19 => Genre.liveAction,
-    20 => Genre.martialArts,
-    21 => Genre.musical,
-    22 => Genre.mystery,
-    23 => Genre.noir,
-    24 => Genre.performance,
-    25 => Genre.political,
-    26 => Genre.romance,
-    27 => Genre.satire,
-    28 => Genre.scienceFiction,
-    29 => Genre.short,
-    30 => Genre.silent,
-    31 => Genre.slasher,
-    32 => Genre.sports,
-    33 => Genre.spy,
-    34 => Genre.superhero,
-    35 => Genre.supernatural,
-    36 => Genre.suspense,
-    37 => Genre.teen,
-    38 => Genre.thriller,
-    39 => Genre.war,
-    40 => Genre.western,
-    _ => null,
-  };
+  factory Genre.fromString(String v, [ Genre def = Genre.none ]) => $aliasMap[v.toString()] ?? def;
+  factory Genre.fromValue(int v, [ Genre def = Genre.none ]) => $get(v, def);
+  factory Genre.fromJson(dynamic v) => $from(v);
+  String toJson() => alias;
+  
+  String get alias => _$aliasList[index];
+  bool get isEmpty => value == 0;
+  static const _$aliasList = <String>[
+    "",
+    'Action',
+    'Adventure',
+    'Animated',
+    'Biography',
+    'Comedy',
+    'Crime',
+    'Dance',
+    'Disaster',
+    'Documentary',
+    'Drama',
+    'Erotic',
+    'Family',
+    'Fantasy',
+    'Found Footage',
+    'Historical',
+    'Horror',
+    'Independent',
+    'Legal',
+    'Live Action',
+    'Martial Arts',
+    'Musical',
+    'Mystery',
+    'Noir',
+    'Performance',
+    'Political',
+    'Romance',
+    'Satire',
+    'Science Fiction',
+    'Short',
+    'Silent',
+    'Slasher',
+    'Sports',
+    'Spy',
+    'Superhero',
+    'Supernatural',
+    'Suspense',
+    'Teen',
+    'Thriller',
+    'War',
+    'Western',
+  ];
+  static final $aliases = _$aliasList.sublist(1);
+  static final $aliasMap = Map.fromIterables(_$aliasList, Genre.values);
+  
+  static Genre $get(int v, Genre def) {
+    return switch (v) {
+      1 => Genre.action,
+      2 => Genre.adventure,
+      3 => Genre.animated,
+      4 => Genre.biography,
+      5 => Genre.comedy,
+      6 => Genre.crime,
+      7 => Genre.dance,
+      8 => Genre.disaster,
+      9 => Genre.documentary,
+      10 => Genre.drama,
+      11 => Genre.erotic,
+      12 => Genre.family,
+      13 => Genre.fantasy,
+      14 => Genre.foundFootage,
+      15 => Genre.historical,
+      16 => Genre.horror,
+      17 => Genre.independent,
+      18 => Genre.legal,
+      19 => Genre.liveAction,
+      20 => Genre.martialArts,
+      21 => Genre.musical,
+      22 => Genre.mystery,
+      23 => Genre.noir,
+      24 => Genre.performance,
+      25 => Genre.political,
+      26 => Genre.romance,
+      27 => Genre.satire,
+      28 => Genre.scienceFiction,
+      29 => Genre.short,
+      30 => Genre.silent,
+      31 => Genre.slasher,
+      32 => Genre.sports,
+      33 => Genre.spy,
+      34 => Genre.superhero,
+      35 => Genre.supernatural,
+      36 => Genre.suspense,
+      37 => Genre.teen,
+      38 => Genre.thriller,
+      39 => Genre.war,
+      40 => Genre.western,
+      _ => def,
+    };
+  }
+  static Genre $from(dynamic v, [ Genre def = Genre.none ]) => v is int ? $get(v, def) : $aliasMap[v.toString()] ?? def;
+  static int $valueOf(Genre item) => item.value;
+  static String $aliasOf(Genre item) => item.alias;
+  static bool $isEmpty(Genre item) => item.isEmpty;
 }
 
 /*
@@ -371,7 +389,7 @@ class Genre$Codable implements Codable<Genre> {
 
   @override
   Genre decode(Decoder decoder) {
-    return Genre.fromValue(decoder.singleValue().readInt()) ?? Genre.none;
+    return Genre.fromValue(decoder.singleValue().readInt());
   }
 
   @override
@@ -391,7 +409,7 @@ class GenreList {
 
   factory GenreList.fromReader(CodedBufferReader reader, {int? endGroupField}) {
     final genres = <Genre>[];
-    Genre? genre;
+    var genre = Genre.none;
 
     while (!reader.isAtEnd()) {
       final tag = reader.readTag();
@@ -404,10 +422,14 @@ class GenreList {
       if (fieldNumber != 1) {
         reader.skipField(tag);
       } else if (wireType == WIRETYPE_LENGTH_DELIMITED) {
-        _addEnumsTo(genres, CodedBufferReader(reader.readBytesAsView()), Genre.fromValue);
+        _addEnumsTo(genres, 
+          reader: CodedBufferReader(reader.readBytesAsView()),
+          mapFn: Genre.fromValue,
+          exclude: Genre.none,
+        );
       } else if (wireType != WIRETYPE_VARINT) {
         reader.skipField(tag);
-      } else if (null != (genre = Genre.fromValue(reader.readEnum()))) {
+      } else if (!(genre = Genre.fromValue(reader.readEnum())).isEmpty) {
         genres.add(genre!);
       }
     }
@@ -468,7 +490,7 @@ class Movie {
     final cast = <String>[];
     var extract = '';
     final genres = <Genre>[];
-    Genre? genre;
+    var genre = Genre.none;
     var href = '';
     var thumbnail = '';
     var thumbnailHeight = 0;
@@ -491,10 +513,14 @@ class Movie {
           extract = reader.readString();
         case 3:
           if (wireType == WIRETYPE_LENGTH_DELIMITED) {
-            _addEnumsTo(genres, CodedBufferReader(reader.readBytesAsView()), Genre.fromValue);
+            _addEnumsTo(genres, 
+              reader: CodedBufferReader(reader.readBytesAsView()),
+              mapFn: Genre.fromValue,
+              exclude: Genre.none,
+            );
           } else if (wireType != WIRETYPE_VARINT) {
             reader.skipField(tag);
-          } else if (null != (genre = Genre.fromValue(reader.readEnum()))) {
+          } else if (!(genre = Genre.fromValue(reader.readEnum())).isEmpty) {
             genres.add(genre!);
           }
         case 4:

@@ -263,7 +263,7 @@ enum Genre {
   final int value;
   const Genre(this.value);
   
-  factory Genre.fromString(String v, [ Genre def = Genre.none ]) => $aliasMap[v.toString()] ?? def;
+  factory Genre.fromString(String v, [ Genre def = Genre.none ]) => v.isEmpty ? def : $aliasMap[v] ?? def;
   factory Genre.fromValue(int v, [ Genre def = Genre.none ]) => $get(v, def);
   factory Genre.fromJson(dynamic v) => $from(v);
   String toJson() => alias;
@@ -316,7 +316,12 @@ enum Genre {
   static final $aliases = _$aliasList.sublist(1);
   static final $aliasMap = Map.fromIterables(_$aliasList, Genre.values);
   
+  static bool $isEmpty(Genre item) => item.isEmpty;
+  static int $valueOf(Genre item) => item.value;
+  static String $aliasOf(Genre item) => item.alias;
+  
   static Genre $get(int v, Genre def) {
+    /*
     return switch (v) {
       1 => Genre.action,
       2 => Genre.adventure,
@@ -360,11 +365,10 @@ enum Genre {
       40 => Genre.western,
       _ => def,
     };
+    */
+    return v > 0 && v < Genre.values.length ? Genre.values[v] : def;
   }
-  static Genre $from(dynamic v, [ Genre def = Genre.none ]) => v is int ? $get(v, def) : $aliasMap[v.toString()] ?? def;
-  static int $valueOf(Genre item) => item.value;
-  static String $aliasOf(Genre item) => item.alias;
-  static bool $isEmpty(Genre item) => item.isEmpty;
+  static Genre $from(dynamic v, [ Genre def = Genre.none ]) => v is int ? $get(v, def) : Genre.fromString(v.toString(), def);
 }
 
 /*

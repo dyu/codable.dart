@@ -20,4 +20,4 @@ fi
 # change pwd
 cd $SCRIPT_DIR
 
-[ -e '.dart_tool' ] || { dart run tool/switch_substrate.dart native; dart pub get; }
+[ -e '.dart_tool' ] || { dart run tool/switch_substrate.dart mock; dart pub get; }

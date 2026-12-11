@@ -32,16 +32,26 @@ part 'pwmd.g.dart';
 
 // ================================================================================
 
+final utf8JsonDecoder = convert.utf8.decoder.fuse(convert.json.decoder);
+
 void main(List<String> args) {
   final input = resolveInput(args);
   var elapsedMs = 0;
   switch (input.target) {
     case 'pwmd-cod-json':
-      printHeader(input, suffix: '-ps');
+      printHeader(input);
       elapsedMs = pwmdRunCodJson(input);
       break;
+    case 'pwmd-raw-str-json':
+      printHeader(input);
+      elapsedMs = pwmdRunRawStrJson(input);
+      break;
+    case 'pwmd-raw-fused-json':
+      printHeader(input);
+      elapsedMs = pwmdRunRawFusedJson(input);
+      break;
     case 'pwmd-ps':
-      printHeader(input, suffix: '-ps');
+      printHeader(input);
       elapsedMs = pwmdRunPs(input);
       break;
     default:
@@ -57,9 +67,9 @@ int deriveWarmups(int iterations) {
 
 bool isEnv(String key) => '1' == io.Platform.environment[key];
 
-void printHeader(BenchInput input, { String suffix = '' }) {
+void printHeader(BenchInput input) {
   if (input.skipPrintln) return;
-  io.stderr.writeln('Benchmarking ${input.target} -> dart$suffix with ${input.iterations} iterations (warmups: ${input.warmups})');
+  io.stderr.writeln('Benchmarking ${input.target} -> dart with ${input.iterations} iterations (warmups: ${input.warmups})');
 }
 
 void printHelpMsg() {
@@ -91,6 +101,50 @@ int pwmdRunCodJson(BenchInput input) {
   final stopwatch = Stopwatch()..start();
   for (var i = 0, len = input.iterations; i < len; i++) {
     pwmdBenchCodJson(data);
+  }
+  return stopwatch.elapsedMilliseconds;
+}
+
+void pwmdBenchRawStrJson(String json) {
+  final map = convert.jsonDecode(json) as Map<String, dynamic>;
+  final l = map['_1'] as List<dynamic>?;
+  if (354 != l?.length) {
+    io.stderr.writeln('Failed on parsing pwmd json');
+    io.exit(1);
+  }
+}
+
+int pwmdRunRawStrJson(BenchInput input) {
+  final json = String.fromCharCodes(input.fileBytes);
+  for (var i = 0, len = input.warmups; i < len; i++) {
+    pwmdBenchRawStrJson(json);
+  }
+
+  final stopwatch = Stopwatch()..start();
+  for (var i = 0, len = input.iterations; i < len; i++) {
+    pwmdBenchRawStrJson(json);
+  }
+  return stopwatch.elapsedMilliseconds;
+}
+
+void pwmdBenchRawFusedJson(Uint8List data) {
+  final map = utf8JsonDecoder.convert(data) as Map<String, dynamic>;
+  final l = map['_1'] as List<dynamic>?;
+  if (354 != l?.length) {
+    io.stderr.writeln('Failed on parsing pwmd json');
+    io.exit(1);
+  }
+}
+
+int pwmdRunRawFusedJson(BenchInput input) {
+  final data = input.fileBytes;
+  for (var i = 0, len = input.warmups; i < len; i++) {
+    pwmdBenchRawFusedJson(data);
+  }
+
+  final stopwatch = Stopwatch()..start();
+  for (var i = 0, len = input.iterations; i < len; i++) {
+    pwmdBenchRawFusedJson(data);
   }
   return stopwatch.elapsedMilliseconds;
 }
@@ -145,8 +199,6 @@ void _addEnumsTo<T>(List<T> list, CodedBufferReader reader, T? Function(int) fn)
 // ================================================================================
 
 // const DEFAULT_ITERATIONS = 1000;
-
-// final utf8JsonDecoder = convert.utf8.decoder.fuse(convert.json.decoder);
 
 class BenchInput {
   String target = '';

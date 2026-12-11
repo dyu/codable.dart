@@ -10,6 +10,7 @@ resolution: workspace
 
 dependencies:
   meta: ^1.15.0
+  protobuf: ^6.1.0
 
 dev_dependencies:
   api_summary: ^1.3.1

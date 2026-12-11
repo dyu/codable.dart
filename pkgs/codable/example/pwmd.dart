@@ -1,0 +1,563 @@
+// ignore_for_file: unreachable_from_main
+
+import 'dart:convert' as convert;
+import 'dart:io' as io;
+import 'dart:typed_data' show Uint8List;
+
+import 'package:codable/codable_json.dart';/*
+    show
+        Codable,
+        CodableException,
+        CodableKey,
+        Decodable,
+        Decoder,
+        Encodable,
+        Encoder,
+        KeyOptions,
+        KeyedCodable,
+        KeyedEncoder*/
+import 'package:protobuf/protobuf.dart'
+    show
+        CodedBufferReader,
+        CodedBufferWriter,
+        WIRETYPE_END_GROUP,
+        WIRETYPE_LENGTH_DELIMITED,
+        WIRETYPE_START_GROUP,
+        WIRETYPE_VARINT,
+        getTagFieldNumber,
+        getTagWireType,
+        makeTag;
+
+part 'pwmd.g.dart';
+
+// ================================================================================
+
+void main(List<String> args) {
+  final input = resolveInput(args);
+  var elapsedMs = 0;
+  switch (input.target) {
+    case 'pwmd-ps':
+      printHeader(input, suffix: '-ps');
+      elapsedMs = pwmdRunPs(input);
+      break;
+    default:
+      io.stderr.writeln('Unknown target: ${input.target}');
+      io.exit(1); 
+  }
+  if (elapsedMs != 0) printStats(input, elapsedMs);
+}
+
+int deriveWarmups(int iterations) {
+    return iterations ~/ 10 * 2; // 20% of the iterations
+}
+
+bool isEnv(String key) => '1' == io.Platform.environment[key];
+
+void printHeader(BenchInput input, { String suffix = '' }) {
+  if (input.skipPrintln) return;
+  io.stderr.writeln('Benchmarking ${input.target} -> dart$suffix with ${input.iterations} iterations (warmups: ${input.warmups})');
+}
+
+void printHelpMsg() {
+  io.stderr.writeln('Execute with args: target path/to/json [iterations warmup]');
+  io.exit(1);
+}
+
+void printStats(BenchInput input, int elapsedMs) {
+  if (input.skipPrintln) return;
+  final opsPerSec = (input.iterations * 1000) ~/ elapsedMs;
+  io.stderr.writeln('Payload size: ${input.fileBytes.length} | elapsed time: $elapsedMs ms | ops/sec: $opsPerSec');
+}
+
+// ================================================================================
+
+void pwmdBenchPs(Uint8List data) {
+  final t = MovieList.fromBytes(data);
+  if (354 != t.movies.length) {
+    io.stderr.writeln('Failed on parsing pwmd ps');
+    io.exit(1);
+  }
+}
+
+int pwmdRunPs(BenchInput input) {
+  final data = input.fileBytes;
+  for (var i = 0, len = input.warmups; i < len; i++) {
+    pwmdBenchPs(data);
+  }
+  final stopwatch = Stopwatch()..start();
+  for (var i = 0, len = input.iterations; i < len; i++) {
+    pwmdBenchPs(data);
+  }
+  return stopwatch.elapsedMilliseconds;
+}
+
+BenchInput resolveInput(List<String> args) {
+  var input = BenchInput();
+  switch (args.length) {
+    case 0:
+    case 1:
+      printHelpMsg();
+      break;
+    default:
+      input.target = args[0];
+      input.filePath = args[1];
+      input.fileBytes = io.File(input.filePath).readAsBytesSync();
+      input.iterations = args.length > 2 ? int.parse(args[2], radix: 10) : 1000;
+      input.warmups = args.length > 3 ? int.parse(args[3], radix: 10) : deriveWarmups(input.iterations);
+      break;
+  }
+  return input;
+}
+
+void _addEnumsTo<T>(List<T> list, CodedBufferReader reader, T? Function(int) fn) {
+  while (!reader.isAtEnd()) {
+    final parsed = fn(reader.readEnum());
+    if (parsed != null) list.add(parsed);
+  }
+}
+// ================================================================================
+
+// const DEFAULT_ITERATIONS = 1000;
+
+// final utf8JsonDecoder = convert.utf8.decoder.fuse(convert.json.decoder);
+
+class BenchInput {
+  String target = '';
+  String filePath = '';
+  Uint8List fileBytes = Uint8List.fromList([]);
+  int iterations = 0;
+  int warmups = 0;
+  // flags
+  bool skipPrintln = isEnv('SKIP_PRINTLN');
+
+  @override
+  String toString() => '$target | $filePath | $iterations | $warmups';
+}
+
+enum Genre {
+  none(0),
+  action(1),
+  adventure(2),
+  animated(3),
+  biography(4),
+  comedy(5),
+  crime(6),
+  dance(7),
+  disaster(8),
+  documentary(9),
+  drama(10),
+  erotic(11),
+  family(12),
+  fantasy(13),
+  foundFootage(14),
+  historical(15),
+  horror(16),
+  independent(17),
+  legal(18),
+  liveAction(19),
+  martialArts(20),
+  musical(21),
+  mystery(22),
+  noir(23),
+  performance(24),
+  political(25),
+  romance(26),
+  satire(27),
+  scienceFiction(28),
+  short(29),
+  silent(30),
+  slasher(31),
+  sports(32),
+  spy(33),
+  superhero(34),
+  supernatural(35),
+  suspense(36),
+  teen(37),
+  thriller(38),
+  war(39),
+  western(40);
+
+  final int value;
+  const Genre(this.value);
+
+  static Genre fromString(String value) => switch (value) {
+    'Action' => Genre.action,
+    'Adventure' => Genre.adventure,
+    'Animated' => Genre.animated,
+    'Biography' => Genre.biography,
+    'Comedy' => Genre.comedy,
+    'Crime' => Genre.crime,
+    'Dance' => Genre.dance,
+    'Disaster' => Genre.disaster,
+    'Documentary' => Genre.documentary,
+    'Drama' => Genre.drama,
+    'Erotic' => Genre.erotic,
+    'Family' => Genre.family,
+    'Fantasy' => Genre.fantasy,
+    'Found Footage' => Genre.foundFootage,
+    'Historical' => Genre.historical,
+    'Horror' => Genre.horror,
+    'Independent' => Genre.independent,
+    'Legal' => Genre.legal,
+    'Live Action' => Genre.liveAction,
+    'Martial Arts' => Genre.martialArts,
+    'Musical' => Genre.musical,
+    'Mystery' => Genre.mystery,
+    'Noir' => Genre.noir,
+    'Performance' => Genre.performance,
+    'Political' => Genre.political,
+    'Romance' => Genre.romance,
+    'Satire' => Genre.satire,
+    'Science Fiction' => Genre.scienceFiction,
+    'Short' => Genre.short,
+    'Silent' => Genre.silent,
+    'Slasher' => Genre.slasher,
+    'Sports' => Genre.sports,
+    'Spy' => Genre.spy,
+    'Superhero' => Genre.superhero,
+    'Supernatural' => Genre.supernatural,
+    'Suspense' => Genre.suspense,
+    'Teen' => Genre.teen,
+    'Thriller' => Genre.thriller,
+    'War' => Genre.war,
+    'Western' => Genre.western,
+    _ => Genre.none,
+  };
+  
+  static Genre? fromValue(int value) => switch (value) {
+    0 => Genre.none,
+    1 => Genre.action,
+    2 => Genre.adventure,
+    3 => Genre.animated,
+    4 => Genre.biography,
+    5 => Genre.comedy,
+    6 => Genre.crime,
+    7 => Genre.dance,
+    8 => Genre.disaster,
+    9 => Genre.documentary,
+    10 => Genre.drama,
+    11 => Genre.erotic,
+    12 => Genre.family,
+    13 => Genre.fantasy,
+    14 => Genre.foundFootage,
+    15 => Genre.historical,
+    16 => Genre.horror,
+    17 => Genre.independent,
+    18 => Genre.legal,
+    19 => Genre.liveAction,
+    20 => Genre.martialArts,
+    21 => Genre.musical,
+    22 => Genre.mystery,
+    23 => Genre.noir,
+    24 => Genre.performance,
+    25 => Genre.political,
+    26 => Genre.romance,
+    27 => Genre.satire,
+    28 => Genre.scienceFiction,
+    29 => Genre.short,
+    30 => Genre.silent,
+    31 => Genre.slasher,
+    32 => Genre.sports,
+    33 => Genre.spy,
+    34 => Genre.superhero,
+    35 => Genre.supernatural,
+    36 => Genre.suspense,
+    37 => Genre.teen,
+    38 => Genre.thriller,
+    39 => Genre.war,
+    40 => Genre.western,
+    _ => null,
+  };
+}
+
+/*
+class Genre$Codable implements Codable<Genre?> {
+  const Genre$Codable._();
+  static const Genre$Codable instance = Genre$Codable._();
+
+  @override
+  Genre? decode(Decoder decoder) {
+    return Genre.fromValue(decoder.singleValue().readInt());
+  }
+
+  @override
+  void encode(Genre? value, Encoder encoder) {
+    encoder.singleValue().encodeInt(value?.value ?? 0);
+  }
+}
+*/
+class Genre$Codable implements Codable<Genre> {
+  static const Genre$Codable instance = Genre$Codable._();
+  const Genre$Codable._();
+
+  @override
+  Genre decode(Decoder decoder) {
+    return Genre.fromValue(decoder.singleValue().readInt()) ?? Genre.none;
+  }
+
+  @override
+  void encode(Genre value, Encoder encoder) {
+    encoder.singleValue().encodeInt(value.value);
+  }
+}
+
+@Codable()
+class GenreList {
+  @CodableKey(name: '_1')//, codable: Genre$Codable.instance)
+  final List<Genre> genres;
+
+  const GenreList({this.genres = const []});
+
+  factory GenreList.fromBytes(Uint8List bytes) => GenreList.fromReader(CodedBufferReader(bytes));
+
+  factory GenreList.fromReader(CodedBufferReader reader, {int? endGroupField}) {
+    final genres = <Genre>[];
+    Genre? genre;
+
+    while (!reader.isAtEnd()) {
+      final tag = reader.readTag();
+      final fieldNumber = getTagFieldNumber(tag);
+      final wireType = getTagWireType(tag);
+      if (wireType == WIRETYPE_END_GROUP) {
+        if (fieldNumber == endGroupField) break;
+        throw StateError('Unexpected end-group tag with the field: $fieldNumber');
+      }
+      if (fieldNumber != 1) {
+        reader.skipField(tag);
+      } else if (wireType == WIRETYPE_LENGTH_DELIMITED) {
+        _addEnumsTo(genres, CodedBufferReader(reader.readBytesAsView()), Genre.fromValue);
+      } else if (wireType != WIRETYPE_VARINT) {
+        reader.skipField(tag);
+      } else if (null != (genre = Genre.fromValue(reader.readEnum()))) {
+        genres.add(genre!);
+      }
+    }
+
+    return GenreList(genres: genres);
+  }
+
+  Uint8List toBytes() {
+    final writer = CodedBufferWriter();
+    writeTo(writer);
+    return writer.toBuffer();
+  }
+
+  void writeTo(CodedBufferWriter writer) {
+    // Field 1: repeated Genre genres = 1 (EXPANDED)
+    for (final genre in genres) {
+      writer.putInt32(1, genre.value);
+    }
+  }
+}
+
+@Codable()
+class Movie {
+  @CodableKey(name: '_1')
+  final List<String> cast;
+  @CodableKey(name: '_2')
+  final String extract;
+  @CodableKey(name: '_3')//, codable: Genre$Codable.instance)
+  final List<Genre> genres;
+  @CodableKey(name: '_4')
+  final String href;
+  @CodableKey(name: '_5')
+  final String thumbnail;
+  @CodableKey(name: '_6')
+  final int thumbnailHeight;
+  @CodableKey(name: '_7')
+  final int thumbnailWidth;
+  @CodableKey(name: '_8')
+  final String title;
+  @CodableKey(name: '_9')
+  final int year;
+
+  const Movie({
+    this.cast = const [],
+    this.extract = '',
+    this.genres = const [],
+    this.href = '',
+    this.thumbnail = '',
+    this.thumbnailHeight = 0,
+    this.thumbnailWidth = 0,
+    this.title = '',
+    this.year = 0,
+  });
+
+  factory Movie.fromBytes(Uint8List bytes) => Movie.fromReader(CodedBufferReader(bytes));
+
+  factory Movie.fromReader(CodedBufferReader reader, {int? endGroupField}) {
+    final cast = <String>[];
+    var extract = '';
+    final genres = <Genre>[];
+    Genre? genre;
+    var href = '';
+    var thumbnail = '';
+    var thumbnailHeight = 0;
+    var thumbnailWidth = 0;
+    var title = '';
+    var year = 0;
+    
+    while (!reader.isAtEnd()) {
+      final tag = reader.readTag();
+      final fieldNumber = getTagFieldNumber(tag);
+      final wireType = getTagWireType(tag);
+      if (wireType == WIRETYPE_END_GROUP) {
+        if (fieldNumber == endGroupField) break;
+        throw StateError('Unexpected end-group tag with the field: $fieldNumber');
+      }
+      switch (fieldNumber) {
+        case 1:
+          cast.add(reader.readString());
+        case 2:
+          extract = reader.readString();
+        case 3:
+          if (wireType == WIRETYPE_LENGTH_DELIMITED) {
+            _addEnumsTo(genres, CodedBufferReader(reader.readBytesAsView()), Genre.fromValue);
+          } else if (wireType != WIRETYPE_VARINT) {
+            reader.skipField(tag);
+          } else if (null != (genre = Genre.fromValue(reader.readEnum()))) {
+            genres.add(genre!);
+          }
+        case 4:
+          href = reader.readString();
+        case 5:
+          thumbnail = reader.readString();
+        case 6:
+          thumbnailHeight = reader.readInt32();
+        case 7:
+          thumbnailWidth = reader.readInt32();
+        case 8:
+          title = reader.readString();
+        case 9:
+          year = reader.readInt32();
+        default:
+          reader.skipField(tag);
+      }
+    }
+
+    return Movie(
+      cast: cast,
+      extract: extract,
+      genres: genres,
+      href: href,
+      thumbnail: thumbnail,
+      thumbnailHeight: thumbnailHeight,
+      thumbnailWidth: thumbnailWidth,
+      title: title,
+      year: year,
+    );
+  }
+
+  Uint8List toBytes() {
+    final writer = CodedBufferWriter();
+    writeTo(writer);
+    return writer.toBuffer();
+  }
+
+  void writeTo(CodedBufferWriter writer) {
+    // Field 1: repeated string cast = 1
+    for (final member in cast) {
+      writer.putString(1, member);
+    }
+    // Field 2: string extract = 2 (IMPLICIT presence)
+    if (extract.isNotEmpty) {
+      writer.putString(2, extract);
+    }
+    // Field 3: repeated Genre genres = 3 (EXPANDED)
+    for (final genre in genres) {
+      writer.putInt32(3, genre.value);
+    }
+    // Field 4: string href = 4 (IMPLICIT presence)
+    if (href.isNotEmpty) {
+      writer.putString(4, href);
+    }
+    // Field 5: string thumbnail = 5 (IMPLICIT presence)
+    if (thumbnail.isNotEmpty) {
+      writer.putString(5, thumbnail);
+    }
+    // Field 6: int32 thumbnail_height = 6 (IMPLICIT presence)
+    if (thumbnailHeight != 0) {
+      writer.putInt32(6, thumbnailHeight);
+    }
+    // Field 7: int32 thumbnail_width = 7 (IMPLICIT presence)
+    if (thumbnailWidth != 0) {
+      writer.putInt32(7, thumbnailWidth);
+    }
+    // Field 8: string title = 8 (IMPLICIT presence)
+    if (title.isNotEmpty) {
+      writer.putString(8, title);
+    }
+    // Field 9: int32 year = 9 (IMPLICIT presence)
+    if (year != 0) {
+      writer.putInt32(9, year);
+    }
+  }
+}
+
+@Codable()
+class MovieList {
+  @CodableKey(name: '_1')
+  final List<Movie> movies;
+
+  const MovieList({this.movies = const []});
+
+  factory MovieList.fromBytes(Uint8List bytes) => MovieList.fromReader(CodedBufferReader(bytes));
+
+  factory MovieList.fromReader(CodedBufferReader reader, {int? endGroupField}) {
+    final movies = <Movie>[];
+
+    while (!reader.isAtEnd()) {
+      final tag = reader.readTag();
+      final fieldNumber = getTagFieldNumber(tag);
+      final wireType = getTagWireType(tag);
+      if (wireType == WIRETYPE_END_GROUP) {
+        if (fieldNumber == endGroupField) break;
+        throw StateError('Unexpected end-group tag with the field: $fieldNumber');
+      }
+      if (fieldNumber != 1) {
+        reader.skipField(tag);
+      } else if (wireType == WIRETYPE_START_GROUP) {
+        movies.add(Movie.fromReader(reader, endGroupField: 1));
+      } else if (wireType != WIRETYPE_LENGTH_DELIMITED) {
+        reader.skipField(tag);
+      } else {
+        movies.add(Movie.fromReader(CodedBufferReader(reader.readBytesAsView())));
+      }
+    }
+
+    return MovieList(movies: movies);
+  }
+
+  Uint8List toBytes() {
+    final writer = CodedBufferWriter();
+    writeTo(writer);
+    return writer.toBuffer();
+  }
+
+  void writeTo(CodedBufferWriter writer) {
+    // Field 1: repeated Movie movies = 1 (DELIMITED / group wire format)
+    for (final movie in movies) {
+      writer.putTag(1, WIRETYPE_START_GROUP);
+      movie.writeTo(writer);
+      writer.putTag(1, WIRETYPE_END_GROUP);
+    }
+  }
+}
+
+extension _CodedBufferWriterExt on CodedBufferWriter {
+  void putInt32(int fieldNumber, int value) {
+    putTag(fieldNumber, WIRETYPE_VARINT);
+    writeInt32NoTag(value);
+  }
+
+  void putString(int fieldNumber, String value) {
+    final encoded = convert.utf8.encode(value);
+    putTag(fieldNumber, WIRETYPE_LENGTH_DELIMITED);
+    writeInt32NoTag(encoded.length);
+    writeRawBytes(encoded);
+  }
+
+  void putTag(int fieldNumber, int wireType) {
+    writeInt32NoTag(makeTag(fieldNumber, wireType));
+  }
+}

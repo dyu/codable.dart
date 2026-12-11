@@ -1,10 +1,11 @@
-.vfox
 .dart_tool/
 .packages
 #pubspec.lock
 build/
 .DS_Store
 .agents/
+.vfox
+target
 *.exe
 benchmark_*.json
 pkgs/codable_benchmarks/benchmark_*.json

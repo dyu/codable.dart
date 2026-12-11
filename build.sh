@@ -21,3 +21,8 @@ fi
 cd $SCRIPT_DIR
 
 [ -e '.dart_tool' ] || { dart run tool/switch_substrate.dart mock; dart pub get; }
+
+mkdir -p target/release
+
+dart compile exe pkgs/codable/example/pwmd.dart -o target/release/pwmd && \
+du -sh target/release/pwmd

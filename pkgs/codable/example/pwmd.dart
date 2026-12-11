@@ -36,6 +36,10 @@ void main(List<String> args) {
   final input = resolveInput(args);
   var elapsedMs = 0;
   switch (input.target) {
+    case 'pwmd-cod-json':
+      printHeader(input, suffix: '-ps');
+      elapsedMs = pwmdRunCodJson(input);
+      break;
     case 'pwmd-ps':
       printHeader(input, suffix: '-ps');
       elapsedMs = pwmdRunPs(input);
@@ -71,6 +75,26 @@ void printStats(BenchInput input, int elapsedMs) {
 
 // ================================================================================
 
+void pwmdBenchCodJson(Uint8List data) {
+  final t = const MovieListCodable().decode(JsonCodableDecoder.fromBytes(data));
+  if (354 != t.movies.length) {
+    io.stderr.writeln('Failed on parsing pwmd codable json');
+    io.exit(1);
+  }
+}
+
+int pwmdRunCodJson(BenchInput input) {
+  final data = input.fileBytes;
+  for (var i = 0, len = input.warmups; i < len; i++) {
+    pwmdBenchCodJson(data);
+  }
+  final stopwatch = Stopwatch()..start();
+  for (var i = 0, len = input.iterations; i < len; i++) {
+    pwmdBenchCodJson(data);
+  }
+  return stopwatch.elapsedMilliseconds;
+}
+
 void pwmdBenchPs(Uint8List data) {
   final t = MovieList.fromBytes(data);
   if (354 != t.movies.length) {
@@ -90,6 +114,8 @@ int pwmdRunPs(BenchInput input) {
   }
   return stopwatch.elapsedMilliseconds;
 }
+
+// ================================================================================
 
 BenchInput resolveInput(List<String> args) {
   var input = BenchInput();
@@ -115,6 +141,7 @@ void _addEnumsTo<T>(List<T> list, CodedBufferReader reader, T? Function(int) fn)
     if (parsed != null) list.add(parsed);
   }
 }
+
 // ================================================================================
 
 // const DEFAULT_ITERATIONS = 1000;

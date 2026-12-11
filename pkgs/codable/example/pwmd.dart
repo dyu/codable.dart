@@ -34,6 +34,13 @@ part 'pwmd.g.dart';
 
 final utf8JsonDecoder = convert.utf8.decoder.fuse(convert.json.decoder);
 
+List<T> $map<T,E>(List<E>? list, T Function(E e) f) {
+  return list == null ? <T>[] : list.map(f).toList(growable: true);
+}
+List<T> $list<T>(List<dynamic>? list) {
+  return list == null ? <T>[] : List<T>.from(list);
+}
+
 void main(List<String> args) {
   final input = resolveInput(args);
   var elapsedMs = 0;
@@ -408,7 +415,31 @@ class GenreList {
   final List<Genre> genres;
 
   const GenreList({this.genres = const []});
+  
+  static const $DEFAULT_INSTANCE = GenreList();
+  
+  static GenreList $copy(GenreList src, {
+    List<Genre>? genres,
+  }) {
+    return GenreList(
+      genres: genres ?? src.genres,
+    );
+  }
+  static GenreList $fromMap(Map<String, dynamic> map) {
+    return GenreList(
+      genres: $map(map["_1"] as List<dynamic>?, Genre.$from),
+    );
+  }
+  static GenreList $from(dynamic data) {
+    if (data == null) return $DEFAULT_INSTANCE;
+    if (data is Map) return $fromMap(data as Map<String, dynamic>);
 
+    throw data;
+  }
+  static Map<String,dynamic> $toMap(GenreList item) => {
+    "_1": $map(item.genres, Genre.$valueOf),
+  };
+  
   factory GenreList.fromBytes(Uint8List bytes) => GenreList.fromReader(CodedBufferReader(bytes));
 
   factory GenreList.fromReader(CodedBufferReader reader, {int? endGroupField}) {
@@ -440,6 +471,10 @@ class GenreList {
 
     return GenreList(genres: genres);
   }
+  
+  factory GenreList.fromJson(Map<String, dynamic> map) => $fromMap(map);
+  
+  Map<String, dynamic> toJson() => $toMap(this);
 
   Uint8List toBytes() {
     final writer = CodedBufferWriter();
@@ -487,7 +522,63 @@ class Movie {
     this.title = '',
     this.year = 0,
   });
+  
+  static const $DEFAULT_INSTANCE = Movie();
+  
+  static Movie $copy(Movie src, {
+    List<String>? cast,
+    String? extract,
+    List<Genre>? genres,
+    String? href,
+    String? thumbnail,
+    int? thumbnailHeight,
+    int? thumbnailWidth,
+    String? title,
+    int? year,
+  }) {
+    return Movie(
+      cast: cast ?? src.cast,
+      extract: extract ?? src.extract,
+      genres: genres ?? src.genres,
+      href: href ?? src.href,
+      thumbnail: thumbnail ?? src.thumbnail,
+      thumbnailHeight: thumbnailHeight ?? src.thumbnailHeight,
+      thumbnailWidth: thumbnailWidth ?? src.thumbnailWidth,
+      title: title ?? src.title,
+      year: year ?? src.year,
+    );
+  }
+  static Movie $fromMap(Map<String, dynamic> map) {
+    return Movie(
+      cast: $list(map["_1"] as List<dynamic>?),
+      extract: map["_2"],
+      genres: $map(map["_3"] as List<dynamic>?, Genre.$from),
+      href: map["_4"],
+      thumbnail: map["_5"],
+      thumbnailHeight: map["_6"],
+      thumbnailWidth: map["_7"],
+      title: map["_8"],
+      year: map["_9"],
+    );
+  }
+  static Movie $from(dynamic data) {
+    if (data == null) return $DEFAULT_INSTANCE;
+    if (data is Map) return $fromMap(data as Map<String, dynamic>);
 
+    throw data;
+  }
+  static Map<String,dynamic> $toMap(Movie item) => {
+    "_1": item.cast,
+    "_2": item.extract,
+    "_3": $map(item.genres, Genre.$valueOf),
+    "_4": item.href,
+    "_5": item.thumbnail,
+    "_6": item.thumbnailHeight,
+    "_7": item.thumbnailWidth,
+    "_8": item.title,
+    "_9": item.year,
+  };
+  
   factory Movie.fromBytes(Uint8List bytes) => Movie.fromReader(CodedBufferReader(bytes));
 
   factory Movie.fromReader(CodedBufferReader reader, {int? endGroupField}) {
@@ -556,6 +647,10 @@ class Movie {
       year: year,
     );
   }
+  
+  factory Movie.fromJson(Map<String, dynamic> map) => $fromMap(map);
+  
+  Map<String, dynamic> toJson() => $toMap(this);
 
   Uint8List toBytes() {
     final writer = CodedBufferWriter();
@@ -609,6 +704,30 @@ class MovieList {
   final List<Movie> movies;
 
   const MovieList({this.movies = const []});
+  
+  static const $DEFAULT_INSTANCE = MovieList();
+  
+  static MovieList $copy(MovieList src, {
+    List<Movie>? movies,
+  }) {
+    return MovieList(
+      movies: movies ?? src.movies,
+    );
+  }
+  static MovieList $fromMap(Map<String, dynamic> map) {
+    return MovieList(
+      movies: $map(map["_1"] as List<dynamic>?, Movie.$from),
+    );
+  }
+  static MovieList $from(dynamic data) {
+    if (data == null) return $DEFAULT_INSTANCE;
+    if (data is Map) return $fromMap(data as Map<String, dynamic>);
+
+    throw data;
+  }
+  static Map<String,dynamic> $toMap(MovieList item) => {
+    "_1": $map(item.movies, Movie.$toMap),
+  };
 
   factory MovieList.fromBytes(Uint8List bytes) => MovieList.fromReader(CodedBufferReader(bytes));
 
@@ -636,6 +755,10 @@ class MovieList {
 
     return MovieList(movies: movies);
   }
+  
+  factory MovieList.fromJson(Map<String, dynamic> map) => $fromMap(map);
+  
+  Map<String, dynamic> toJson() => $toMap(this);
 
   Uint8List toBytes() {
     final writer = CodedBufferWriter();

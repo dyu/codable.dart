@@ -601,14 +601,14 @@ class Movie {
   static Movie $fromMap(Map<String, dynamic> map) {
     return Movie(
       cast: $list(map["_1"] as List<dynamic>?),
-      extract: map["_2"],
+      extract: map["_2"] ?? '',
       genres: $map(map["_3"] as List<dynamic>?, Genre.$from),
-      href: map["_4"],
-      thumbnail: map["_5"],
-      thumbnailHeight: map["_6"],
-      thumbnailWidth: map["_7"],
-      title: map["_8"],
-      year: map["_9"],
+      href: map["_4"] ?? '',
+      thumbnail: map["_5"] ?? '',
+      thumbnailHeight: map["_6"] ?? 0,
+      thumbnailWidth: map["_7"] ?? 0,
+      title: map["_8"] ?? '',
+      year: map["_9"] ?? 0,
     );
   }
   static Movie $from(dynamic data) {

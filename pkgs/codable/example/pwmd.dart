@@ -57,6 +57,14 @@ void main(List<String> args) {
       printHeader(input);
       elapsedMs = pwmdRunRawFusedJson(input);
       break;
+    case 'pwmd-mapped-str-json':
+      printHeader(input);
+      elapsedMs = pwmdRunMappedStrJson(input);
+      break;
+    case 'pwmd-mapped-fused-json':
+      printHeader(input);
+      elapsedMs = pwmdRunMappedFusedJson(input);
+      break;
     case 'pwmd-ps':
       printHeader(input);
       elapsedMs = pwmdRunPs(input);
@@ -152,6 +160,48 @@ int pwmdRunRawFusedJson(BenchInput input) {
   final stopwatch = Stopwatch()..start();
   for (var i = 0, len = input.iterations; i < len; i++) {
     pwmdBenchRawFusedJson(data);
+  }
+  return stopwatch.elapsedMilliseconds;
+}
+
+void pwmdBenchMappedStrJson(String json) {
+  final t = MovieList.$from(convert.jsonDecode(json));
+  if (354 != t.movies.length) {
+    io.stderr.writeln('Failed on parsing pwmd json');
+    io.exit(1);
+  }
+}
+
+int pwmdRunMappedStrJson(BenchInput input) {
+  final json = String.fromCharCodes(input.fileBytes);
+  for (var i = 0, len = input.warmups; i < len; i++) {
+    pwmdBenchMappedStrJson(json);
+  }
+
+  final stopwatch = Stopwatch()..start();
+  for (var i = 0, len = input.iterations; i < len; i++) {
+    pwmdBenchMappedStrJson(json);
+  }
+  return stopwatch.elapsedMilliseconds;
+}
+
+void pwmdBenchMappedFusedJson(Uint8List data) {
+  final t = MovieList.$from(utf8JsonDecoder.convert(data));
+  if (354 != t.movies.length) {
+    io.stderr.writeln('Failed on parsing pwmd json');
+    io.exit(1);
+  }
+}
+
+int pwmdRunMappedFusedJson(BenchInput input) {
+  final data = input.fileBytes;
+  for (var i = 0, len = input.warmups; i < len; i++) {
+    pwmdBenchMappedFusedJson(data);
+  }
+
+  final stopwatch = Stopwatch()..start();
+  for (var i = 0, len = input.iterations; i < len; i++) {
+    pwmdBenchMappedFusedJson(data);
   }
   return stopwatch.elapsedMilliseconds;
 }
